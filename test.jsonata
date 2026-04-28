@@ -1,0 +1,158 @@
+(
+
+  $currentTimestamp := $toMillis($now());
+
+  $crmStarbodEvent := $.crmStarbodEvent;
+  $apcLead := $.apcLead;
+
+  $crmleadObj := $crmStarbodEvent.data.obj[0];
+
+  /* Lead Source Variables */
+  $leadSource := $crmleadObj.lead_sources[0];
+
+  /* Dealer Variables */
+  $dealerBac := $crmleadObj.dealer.dealer_bac;
+
+  /* Constants */
+  $salesPipelineType := "NEW_SALES";
+  $eventAction := "Request_DeskingInfo";
+  $dataType := "SalesLeads";
+  $actionType := "REQUEST";
+
+  /* ===== HELPER FUNCTIONS ===== */
+
+  $formatVehicleStateType := function($stateType) {
+    $uppercase($substring($stateType, 0, 1)) & $lowercase($substring($stateType, 1))
+  };
+
+  $createDealUrl := $.createDealUrl;
+
+  $leadObject := $crmleadObj ? $crmleadObj.{
+    "lead_id": lead_id,
+    "occurrence_date_time": $currentTimestamp,
+    "customer_comments": [],
+    "lead_sources": [
+      {
+        "lead_type_codes": null,
+        "lead_source_status_type": $leadSource.lead_source_status_type,
+        "lead_id": $leadSource.lead_id,
+        "source_name": $leadSource.source_name,
+        "source_id": $leadSource.source_id
+      }
+    ],
+    "dealer": {
+      "dealer_bac": $dealerBac,
+      "dealer_name": $crmleadObj.dealer.dealer_name
+    },
+    "quote_configs": [$crmleadObj.quote_configs.{
+      "occurrence_date_time": $currentTimestamp,
+      "quote_config_items": [quote_config_items.{
+        "quote_config_status_type": quote_config_status_type,
+        "vehicles": [vehicles.{
+          "dealer_code": $dealerBac,
+          "stock_number": stock_number,
+          "vehicle_state_type": $formatVehicleStateType(vehicle_state_type),
+          "vin": vin ? vin : null,
+          "vehicle_specification": vehicle_specification.{
+            "model_year": $number(model_year),
+            "model": model,
+            "make": make
+          }
+        }]
+      }]
+    }],
+    "sales_profile": {
+      "sales_activities": [],
+      "sales_pipelines": [
+        {
+          "sales_pipeline_status_type": $crmleadObj.sales_profile.sales_pipelines[0].sales_pipeline_status_type,
+          "sales_pipeline_type": $salesPipelineType,
+          "deal_href": $createDealUrl
+        }
+      ]
+    }
+  } : {
+    "lead_id": $apcLead.crmLeadId,
+    "occurrence_date_time": $currentTimestamp,
+    "customer_comments": [],
+    "lead_sources": [
+      {
+        "lead_type_codes": null,
+        "lead_source_status_type": null,
+        "lead_id": $apcLead.oemDetails.lead.id,
+        "source_name":  $apcLead.oemDetails.lead.source ? $apcLead.oemDetails.lead.source.sourceName : null,
+        "source_id": $apcLead.oemDetails.lead.source.sourceName
+      }
+    ],
+    "dealer": {
+      "dealer_bac": $apcLead.bacCode,
+      "dealer_name": $crmleadObj.dealer.dealer_name
+    },
+    "quote_configs": [{
+      "occurrence_date_time": $currentTimestamp,
+      "quote_config_items": [{
+        "quote_config_status_type": null,
+        "vehicles": [{
+          "dealer_code": $apcLead.bacCode,
+          "stock_number": $apcLead.vehicle.stockId,
+          "vehicle_state_type": $formatVehicleStateType($apcLead.vehicle.vehicleType),
+          "vin": $apcLead.vehicle.vin ? $apcLead.vehicle.vin : null,
+          "vehicle_specification": {
+            "model_year": $number($apcLead.vehicle.vehicleSpecification.year),
+            "model": $apcLead.vehicle.vehicleSpecification.model,
+            "make": $apcLead.vehicle.vehicleSpecification.make
+          }
+        }]
+      }]
+    }],
+    "sales_profile": {
+      "sales_activities": [],
+      "sales_pipelines": [
+        {
+          "sales_pipeline_status_type": $apcLead.status,
+          "sales_pipeline_type": $salesPipelineType,
+          "deal_href": "https://preprodapp.tekioncloud.com/sales/deals/details/" & $apcLead.deal.dealNumber
+        }
+      ]
+    }
+  };
+
+  /* ===== MAIN TRANSFORMATION ===== */
+  $crmStarbodEvent.{
+    "country": country,
+    "ack_required_indicator": ack_required_indicator,
+    "target_environment": target_environment,
+    "sync_type": sync_type,
+    "bac": bac,
+    "event_date_time": $currentTimestamp,
+    "message_id": message_id,
+    "language": language,
+    "locale": locale,
+    "version": version,
+    "namespace": namespace,
+    "data_type": data_type,
+    "action": $actionType,
+    "transaction_count": $string(transaction_count),
+    "transaction_sequence": $string(transaction_sequence),
+    "producer_code": consumer_code,
+    "consumer_code": producer_code,
+    "control_code": control_code,
+    "data_id": data_id,
+    "authorization_token": authorization_token,
+    "contexts": [
+      {
+        "value": $eventAction,
+        "value_name": "Event_Action"
+      }
+    ],
+    "data": [
+      {
+        "id": message_id,
+        "type": $dataType,
+        "version": version,
+        "obj": [$leadObject]
+      }
+    ]
+  }
+)
+

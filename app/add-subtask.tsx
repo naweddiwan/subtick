@@ -1,0 +1,126 @@
+import React from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useLocalSearchParams } from 'expo-router';
+
+import { AppBackground } from '@/components/AppBackground';
+import { FormField } from '@/components/FormField';
+import {
+  SubtaskExtrasFields,
+  type SubtaskExtrasValue,
+} from '@/components/SubtaskExtrasFields';
+import { useTasks } from '@/store/useTasks';
+import { Colors } from '@/theme/colors';
+
+export default function AddSubtaskScreen() {
+  const params = useLocalSearchParams<{ taskId: string }>();
+  const task = useTasks((s) => s.tasks.find((t) => t.id === params.taskId));
+  const add = useTasks((s) => s.addSubtask);
+  const [title, setTitle] = React.useState('');
+  const [details, setDetails] = React.useState('');
+  const [extras, setExtras] = React.useState<SubtaskExtrasValue>({});
+
+  const canSave = title.trim().length > 0;
+
+  const save = () => {
+    if (!canSave || !params.taskId) return;
+    add(params.taskId, title.trim(), {
+      details: details.trim() || undefined,
+      dueDate: extras.dueDate,
+      reminder: extras.reminder,
+    });
+    router.back();
+  };
+
+  return (
+    <View style={styles.container}>
+      <AppBackground />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        {task ? (
+          <Text style={styles.contextLabel}>for {task.title}</Text>
+        ) : null}
+
+        <FormField label="Title">
+          <TextInput
+            value={title}
+            onChangeText={setTitle}
+            placeholder="Subtask title"
+            placeholderTextColor={Colors.text.tertiary}
+            style={styles.titleInput}
+            autoFocus
+          />
+        </FormField>
+
+        <FormField label="Notes (optional)">
+          <TextInput
+            value={details}
+            onChangeText={setDetails}
+            placeholder="Any extra details"
+            placeholderTextColor={Colors.text.tertiary}
+            style={styles.detailsInput}
+            multiline
+          />
+        </FormField>
+
+        <SubtaskExtrasFields value={extras} onChange={setExtras} />
+
+        <Pressable onPress={save} disabled={!canSave} style={{ marginTop: 16 }}>
+          <LinearGradient
+            colors={
+              canSave
+                ? [Colors.accent.start, Colors.accent.end]
+                : ['rgba(255,255,255,0.1)', 'rgba(255,255,255,0.1)']
+            }
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.submit}
+          >
+            <Text style={styles.submitText}>Add Subtask</Text>
+          </LinearGradient>
+        </Pressable>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  content: { padding: 20, gap: 16 },
+  contextLabel: {
+    color: Colors.text.tertiary,
+    fontSize: 12,
+  },
+  titleInput: {
+    color: Colors.text.primary,
+    fontSize: 18,
+    fontWeight: '600',
+    padding: 0,
+  },
+  detailsInput: {
+    color: Colors.text.primary,
+    fontSize: 15,
+    minHeight: 80,
+    padding: 0,
+    textAlignVertical: 'top',
+  },
+  submit: {
+    paddingVertical: 14,
+    borderRadius: 14,
+    alignItems: 'center',
+  },
+  submitText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});
