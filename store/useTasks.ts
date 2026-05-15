@@ -16,7 +16,7 @@ type State = {
     taskId: string,
     title: string,
     extras?: Partial<Pick<Subtask, 'details' | 'dueDate' | 'location' | 'reminder'>>
-  ) => void;
+  ) => string | undefined;
   editSubtask: (
     taskId: string,
     subtaskId: string,
@@ -74,12 +74,15 @@ export const useTasks = create<State>()(
             };
           }),
         })),
-      addSubtask: (taskId, title, extras) =>
+      addSubtask: (taskId, title, extras) => {
+        const newId = uid();
+        let added = false;
         set((s) => ({
           tasks: s.tasks.map((t) => {
             if (t.id !== taskId) return t;
+            added = true;
             const newSub: Subtask = {
-              id: uid(),
+              id: newId,
               title,
               isComplete: false,
               createdAt: Date.now(),
@@ -87,7 +90,9 @@ export const useTasks = create<State>()(
             };
             return refreshTask({ ...t, subtasks: [...t.subtasks, newSub] });
           }),
-        })),
+        }));
+        return added ? newId : undefined;
+      },
       editSubtask: (taskId, subtaskId, updates) =>
         set((s) => ({
           tasks: s.tasks.map((t) => {

@@ -1,11 +1,12 @@
 import React from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  Easing,
   FadeIn,
   FadeOut,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -14,6 +15,7 @@ import { router } from 'expo-router';
 import { Celebration } from '@/components/Celebration';
 import { Checkbox } from '@/components/Checkbox';
 import { SubtaskRow } from '@/components/SubtaskRow';
+import { cancelReminders } from '@/lib/reminders';
 import { useTasks, type Task } from '@/store/useTasks';
 import { Colors } from '@/theme/colors';
 
@@ -42,7 +44,10 @@ export function TaskRow({ task }: Props) {
 
   const chevronRotation = useSharedValue(0);
   React.useEffect(() => {
-    chevronRotation.value = withSpring(expanded ? 180 : 0, { damping: 14 });
+    chevronRotation.value = withTiming(expanded ? 180 : 0, {
+      duration: 200,
+      easing: Easing.out(Easing.cubic),
+    });
   }, [expanded, chevronRotation]);
   const chevronStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${chevronRotation.value}deg` }],
@@ -77,7 +82,12 @@ export function TaskRow({ task }: Props) {
       {
         text: 'Delete',
         style: 'destructive',
-        onPress: () => deleteTask(task.id),
+        onPress: () => {
+          for (const sub of task.subtasks) {
+            cancelReminders(sub.reminder?.notificationIds);
+          }
+          deleteTask(task.id);
+        },
       },
       { text: 'Cancel', style: 'cancel' },
     ]);

@@ -7,6 +7,8 @@ import { router } from 'expo-router';
 
 import { Checkbox } from '@/components/Checkbox';
 import { Celebration } from '@/components/Celebration';
+import { cancelReminders } from '@/lib/reminders';
+import { syncSubtaskReminder } from '@/lib/syncReminder';
 import { useTasks, type Subtask } from '@/store/useTasks';
 import { Colors } from '@/theme/colors';
 
@@ -35,6 +37,11 @@ export function SubtaskRow({ taskId, subtask }: Props) {
         : Haptics.ImpactFeedbackStyle.Medium
     );
     toggle(taskId, subtask.id);
+    if (!subtask.isComplete) {
+      cancelReminders(subtask.reminder?.notificationIds);
+    } else {
+      syncSubtaskReminder(taskId, subtask.id);
+    }
   };
 
   const onBodyPress = () => {
@@ -59,7 +66,10 @@ export function SubtaskRow({ taskId, subtask }: Props) {
       {
         text: 'Delete',
         style: 'destructive',
-        onPress: () => remove(taskId, subtask.id),
+        onPress: () => {
+          cancelReminders(subtask.reminder?.notificationIds);
+          remove(taskId, subtask.id);
+        },
       },
       { text: 'Cancel', style: 'cancel' },
     ]);
@@ -153,7 +163,11 @@ function reminderLabel(reminder: NonNullable<Subtask['reminder']>): string {
     return formatDue(reminder.fireAt);
   }
   if (reminder.type === 'recurring' && reminder.schedule) {
-    const { interval, time } = reminder.schedule;
+    const { interval, time, monthOfYear, dayOfMonth } = reminder.schedule;
+    if (interval === 'yearly' && monthOfYear && dayOfMonth) {
+      const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][monthOfYear - 1];
+      return time ? `${m} ${dayOfMonth} · ${time}` : `${m} ${dayOfMonth}`;
+    }
     return time ? `${interval} · ${time}` : interval;
   }
   if (reminder.type === 'location') {

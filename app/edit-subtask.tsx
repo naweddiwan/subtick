@@ -8,6 +8,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 
@@ -17,6 +19,8 @@ import {
   SubtaskExtrasFields,
   type SubtaskExtrasValue,
 } from '@/components/SubtaskExtrasFields';
+import { cancelReminders } from '@/lib/reminders';
+import { syncSubtaskReminder } from '@/lib/syncReminder';
 import { useTasks } from '@/store/useTasks';
 import { Colors } from '@/theme/colors';
 
@@ -29,6 +33,7 @@ export default function EditSubtaskScreen() {
   );
   const editSubtask = useTasks((s) => s.editSubtask);
   const deleteSubtask = useTasks((s) => s.deleteSubtask);
+  const insets = useSafeAreaInsets();
 
   const [title, setTitle] = React.useState(subtask?.title ?? '');
   const [details, setDetails] = React.useState(subtask?.details ?? '');
@@ -45,14 +50,17 @@ export default function EditSubtaskScreen() {
     );
   }
 
+  const canSave = title.trim().length > 0;
+
   const save = () => {
-    if (title.trim().length === 0) return;
+    if (!canSave) return;
     editSubtask(params.taskId, subtask.id, {
       title: title.trim(),
       details: details.trim() || undefined,
       dueDate: extras.dueDate,
       reminder: extras.reminder,
     });
+    syncSubtaskReminder(params.taskId, subtask.id);
     router.back();
   };
 
@@ -63,6 +71,7 @@ export default function EditSubtaskScreen() {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
+          cancelReminders(subtask.reminder?.notificationIds);
           deleteSubtask(params.taskId, subtask.id);
           router.back();
         },
@@ -73,6 +82,25 @@ export default function EditSubtaskScreen() {
   return (
     <View style={styles.container}>
       <AppBackground />
+      <View style={[styles.modalHeader, { paddingTop: insets.top + 10 }]}>
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={10}
+          style={styles.headerSide}
+        >
+          <Ionicons name="close" size={22} color={Colors.text.secondary} />
+        </Pressable>
+        <Text style={styles.modalTitle} numberOfLines={1}>
+          Edit Subtask
+        </Text>
+        <Pressable
+          onPress={save}
+          hitSlop={10}
+          style={[styles.headerSide, styles.headerSaveBtn, { opacity: canSave ? 1 : 0.4 }]}
+        >
+          <Ionicons name="checkmark" size={20} color={Colors.accentSolid} />
+        </Pressable>
+      </View>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -152,5 +180,31 @@ const styles = StyleSheet.create({
     color: Colors.destructive,
     fontSize: 15,
     fontWeight: '600',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+    backgroundColor: Colors.background.mid,
+    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomWidth: 0.5,
+  },
+  modalTitle: {
+    flex: 1,
+    textAlign: 'center',
+    color: Colors.text.primary,
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  headerSide: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerSaveBtn: {
+    borderRadius: 18,
+    backgroundColor: 'rgba(167,139,250,0.16)',
   },
 });

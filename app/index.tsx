@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  Easing,
   FadeIn,
   FadeOut,
   LinearTransition,
@@ -24,19 +25,42 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const sorted = React.useMemo(() => sortTasks(tasks), [tasks]);
   const openCount = sorted.filter((t) => !t.completedAt).length;
+  const todayLabel = React.useMemo(
+    () =>
+      new Date().toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+      }),
+    []
+  );
 
   return (
     <View style={styles.container}>
       <AppBackground />
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <Text style={styles.headerTitle}>Today</Text>
-        <Text style={styles.headerSubtitle}>
-          {openCount === 0
-            ? 'All clear'
-            : openCount === 1
-            ? '1 task open'
-            : `${openCount} tasks open`}
-        </Text>
+        <View style={styles.headerRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.headerTitle}>{todayLabel}</Text>
+            <Text style={styles.headerSubtitle}>
+              {openCount === 0
+                ? 'All clear'
+                : openCount === 1
+                ? '1 task open'
+                : `${openCount} tasks open`}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              router.push('/search');
+            }}
+            style={styles.searchBtn}
+            hitSlop={10}
+          >
+            <Ionicons name="search" size={20} color={Colors.text.primary} />
+          </Pressable>
+        </View>
       </View>
 
       {sorted.length === 0 ? (
@@ -45,9 +69,9 @@ export default function HomeScreen() {
         <Animated.FlatList
           data={sorted}
           keyExtractor={(t) => t.id}
-          itemLayoutAnimation={LinearTransition.springify()
-            .damping(18)
-            .mass(0.6)}
+          itemLayoutAnimation={LinearTransition.duration(220).easing(
+            Easing.out(Easing.cubic)
+          )}
           contentContainerStyle={[
             styles.listContent,
             { paddingBottom: insets.bottom + 120 },
@@ -120,6 +144,17 @@ function EmptyState() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 20, paddingBottom: 14 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  searchBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.card.fill,
+    borderColor: Colors.card.stroke,
+    borderWidth: 0.8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   headerTitle: {
     fontSize: 32,
     fontWeight: '700',

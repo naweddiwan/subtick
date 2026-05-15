@@ -7,6 +7,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 
@@ -16,6 +18,7 @@ import {
   SubtaskExtrasFields,
   type SubtaskExtrasValue,
 } from '@/components/SubtaskExtrasFields';
+import { syncSubtaskReminder } from '@/lib/syncReminder';
 import { useTasks } from '@/store/useTasks';
 import { Colors } from '@/theme/colors';
 
@@ -23,6 +26,7 @@ export default function AddSubtaskScreen() {
   const params = useLocalSearchParams<{ taskId: string }>();
   const task = useTasks((s) => s.tasks.find((t) => t.id === params.taskId));
   const add = useTasks((s) => s.addSubtask);
+  const insets = useSafeAreaInsets();
   const [title, setTitle] = React.useState('');
   const [details, setDetails] = React.useState('');
   const [extras, setExtras] = React.useState<SubtaskExtrasValue>({});
@@ -31,17 +35,39 @@ export default function AddSubtaskScreen() {
 
   const save = () => {
     if (!canSave || !params.taskId) return;
-    add(params.taskId, title.trim(), {
+    const newId = add(params.taskId, title.trim(), {
       details: details.trim() || undefined,
       dueDate: extras.dueDate,
       reminder: extras.reminder,
     });
+    if (newId && extras.reminder) {
+      syncSubtaskReminder(params.taskId, newId);
+    }
     router.back();
   };
 
   return (
     <View style={styles.container}>
       <AppBackground />
+      <View style={[styles.modalHeader, { paddingTop: insets.top + 10 }]}>
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={10}
+          style={styles.headerSide}
+        >
+          <Ionicons name="close" size={22} color={Colors.text.secondary} />
+        </Pressable>
+        <Text style={styles.modalTitle} numberOfLines={1}>
+          New Subtask
+        </Text>
+        <Pressable
+          onPress={save}
+          hitSlop={10}
+          style={[styles.headerSide, styles.headerSaveBtn, { opacity: canSave ? 1 : 0.4 }]}
+        >
+          <Ionicons name="checkmark" size={20} color={Colors.accentSolid} />
+        </Pressable>
+      </View>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -122,5 +148,31 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 16,
     fontWeight: '600',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+    backgroundColor: Colors.background.mid,
+    borderBottomColor: 'rgba(255,255,255,0.06)',
+    borderBottomWidth: 0.5,
+  },
+  modalTitle: {
+    flex: 1,
+    textAlign: 'center',
+    color: Colors.text.primary,
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  headerSide: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerSaveBtn: {
+    borderRadius: 18,
+    backgroundColor: 'rgba(167,139,250,0.16)',
   },
 });

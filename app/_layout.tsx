@@ -1,9 +1,12 @@
+import React from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
+import { ensurePermissions, rescheduleAll } from '@/lib/reminders';
+import { useTasks } from '@/store/useTasks';
 import { Colors } from '@/theme/colors';
 
 const modalOptions = {
@@ -16,6 +19,19 @@ const modalOptions = {
 };
 
 export default function RootLayout() {
+  React.useEffect(() => {
+    // Temporarily disabled to isolate startup crash
+    // let cancelled = false;
+    // (async () => {
+    //   const granted = await ensurePermissions();
+    //   if (cancelled || !granted) return;
+    //   await rescheduleAll(useTasks.getState().tasks);
+    // })();
+    // return () => {
+    //   cancelled = true;
+    // };
+  }, []);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
@@ -36,11 +52,23 @@ export default function RootLayout() {
           />
           <Stack.Screen
             name="add-subtask"
-            options={{ ...modalOptions, title: 'New Subtask' }}
+            options={{
+              ...modalOptions,
+              title: 'New Subtask',
+              headerShown: false,
+            }}
           />
           <Stack.Screen
             name="edit-subtask"
-            options={{ ...modalOptions, title: 'Edit Subtask' }}
+            options={{
+              ...modalOptions,
+              title: 'Edit Subtask',
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="search"
+            options={{ ...modalOptions, title: 'Search' }}
           />
         </Stack>
         <StatusBar style="light" />

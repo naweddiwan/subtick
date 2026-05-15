@@ -10,11 +10,12 @@ export type Location = {
 export type ReminderType = 'oneTime' | 'recurring' | 'location';
 
 export type RecurringSchedule = {
-  interval: 'daily' | 'weekly' | 'monthly';
+  interval: 'daily' | 'weekly' | 'monthly' | 'yearly';
   frequency: number; // e.g., every 2 days, every 3 weeks
   time?: string; // time of day for recurring reminder (HH:mm format)
   daysOfWeek?: number[]; // for weekly: 0 (Sunday) to 6 (Saturday)
-  dayOfMonth?: number; // for monthly: 1-31
+  dayOfMonth?: number; // for monthly/yearly: 1-31
+  monthOfYear?: number; // for yearly: 1 (January) to 12 (December)
 };
 
 export type LocationTrigger = 'onArrival' | 'onDeparture';
@@ -24,7 +25,7 @@ export type Reminder = {
   fireAt?: number; // timestamp for oneTime reminders
   schedule?: RecurringSchedule; // for recurring reminders
   trigger?: LocationTrigger; // for location-based reminders
-  notificationId?: string; // to cancel later
+  notificationIds?: string[]; // OS notification IDs to cancel later (multiple for multi-day weekly)
   isActive: boolean; // whether the reminder is currently active
 };
 
